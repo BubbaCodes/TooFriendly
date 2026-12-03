@@ -22,7 +22,11 @@ Use **Check** to request a fresh check of a stored-only record against the offic
 
 The official [Data Center Travel guide](https://na.finalfantasyxiv.com/lodestone/playguide/contentsguide/datacentertravel/) currently describes Oceania travel. Square Enix announced temporary cross-region travel for the Patch 8.0 congestion period beginning December 1, 2026: Japan to Oceania, North America to Europe/Oceania, and Europe to North America/Oceania. Permanent NA/EU travel remains under evaluation. Because travel does not change a character's Home World, TooFriendly matches and verifies against the Home World region, not the region being visited. See the [official announcement](https://na.finalfantasyxiv.com/lodestone/topics/detail/3e0f3cebb70090699b4e20503d5494d8e33e7df5) and [current World Status](https://na.finalfantasyxiv.com/lodestone/worldstatus/).
 
-The nearby heart appears above a visible nameplate when a friend is present in your current game instance and within the configurable range. Toggle **Show nearby hearts on nameplates** in the friend-list window to hide or show these markers. Hearts do not appear for friends who are offline or in another instance.
+TooFriendly automatically follows your active FFXIV UI theme: Dark, Light, FF Classic, Clear Blue, Clear White, Clear Green, or Clear Gray. The companion panel uses matching game-style colors without changing Dalamud's global theme. After changing FFXIV's theme, log in again as required by the game. If a game theme is unavailable or unsupported, the panel reports this and uses Dalamud's theme.
+
+The nearby friend icon appears above a visible nameplate when a friend is present in your current game instance and within the configurable range. Choose from five **Friend icon** presets: Heart (default), Star, Circle, Diamond, or Clover. **Friend icon color** changes both the nearby list indicator and nameplate marker, with a live preview. The default color is green; **Reset green** restores it. These choices are saved across restarts and are separate from the stored-only friend text color.
+
+Toggle **Show nearby friend icons on nameplates** in the friend-list window to hide or show nameplate markers. Existing saved visibility settings are preserved. Icons do not appear for friends who are offline or in another instance.
 
 The plugin builds against Dalamud SDK 15. Addon placement and live game behavior still need validation in an active FFXIV client.
 

@@ -3,7 +3,10 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
+using Dalamud.Interface;
+using Dalamud.Interface.Utility.Raii;
 using Dalamud.Interface.Windowing;
+using FFXIVClientStructs.FFXIV.Component.GUI;
 
 namespace TooFriendly.Windows;
 
@@ -26,6 +29,12 @@ public sealed class FriendListWindow : Window
     private FriendRecord? editingFriend;
     private bool wasSocialVisible;
     private bool openedBySocial;
+    private static readonly FriendIconPreset[] IconPresets = Enum.GetValues<FriendIconPreset>();
+    private int themeColorCount;
+    private byte? appliedTheme;
+    private GameUiTheme? gameTheme;
+    private string themeWarning = string.Empty;
+    private Vector4 WarningColor => gameTheme?.WarningColor ?? new Vector4(1f, 0.65f, 0.2f, 1f);
 
     public FriendListWindow(
         Configuration configuration,
@@ -70,8 +79,38 @@ public sealed class FriendListWindow : Window
             ? string.Empty
             : $"{omitted} game friend(s) were not added because the configured limit is full.";
 
+    public override unsafe void PreDraw()
+    {
+        var stage = AtkStage.Instance();
+        var holder = stage == null ? null : stage->AtkUIColorHolder;
+        byte? activeTheme = holder == null ? null : holder->ActiveColorThemeType;
+        if (activeTheme != appliedTheme || (gameTheme == null && themeWarning.Length == 0))
+        {
+            appliedTheme = activeTheme;
+            gameTheme = activeTheme.HasValue ? GameUiTheme.Get(activeTheme.Value) : null;
+            themeWarning = gameTheme != null
+                ? string.Empty
+                : activeTheme.HasValue
+                    ? $"Game UI theme {activeTheme.Value} is not supported. Using Dalamud's theme."
+                    : "Game UI theme is unavailable. Using Dalamud's theme.";
+            if (themeWarning.Length > 0)
+                Plugin.PluginLog.Warning(themeWarning);
+        }
+
+        themeColorCount = gameTheme?.PushColors() ?? 0;
+    }
+
+    public override void PostDraw()
+    {
+        if (themeColorCount > 0)
+            ImGui.PopStyleColor(themeColorCount);
+        themeColorCount = 0;
+    }
+
     public override void Draw()
     {
+        ImGui.TextDisabled(gameTheme != null ? $"UI theme: {gameTheme.Name} (matches FFXIV)" : themeWarning);
+
         var friendLimit = configuration.FriendLimit;
         if (ImGui.InputInt("Local friend limit", ref friendLimit))
         {
@@ -88,12 +127,42 @@ public sealed class FriendListWindow : Window
             configuration.Save();
         }
 
-        var showNameplateHearts = configuration.ShowNameplateHearts;
-        if (ImGui.Checkbox("Show nearby hearts on nameplates", ref showNameplateHearts))
+        var showNameplateIcons = configuration.ShowNameplateHearts;
+        if (ImGui.Checkbox("Show nearby friend icons on nameplates", ref showNameplateIcons))
         {
-            configuration.ShowNameplateHearts = showNameplateHearts;
+            configuration.ShowNameplateHearts = showNameplateIcons;
             configuration.Save();
         }
+
+        if (ImGui.BeginCombo("Friend icon", configuration.FriendIcon.ToString()))
+        {
+            foreach (var preset in IconPresets)
+            {
+                if (ImGui.Selectable(preset.ToString(), preset == configuration.FriendIcon))
+                {
+                    configuration.FriendIcon = preset;
+                    configuration.Save();
+                }
+            }
+            ImGui.EndCombo();
+        }
+
+        var iconColor = ImGui.ColorConvertU32ToFloat4(configuration.FriendIconColor);
+        var rgb = new Vector3(iconColor.X, iconColor.Y, iconColor.Z);
+        if (ImGui.ColorEdit3("Friend icon color", ref rgb))
+        {
+            configuration.FriendIconColor = ImGui.ColorConvertFloat4ToU32(new Vector4(rgb, 1f));
+            configuration.Save();
+        }
+        ImGui.SameLine();
+        if (ImGui.SmallButton("Reset green"))
+        {
+            configuration.FriendIconColor = Configuration.DefaultFriendIconColor;
+            configuration.Save();
+        }
+        DrawFriendIcon();
+        ImGui.SameLine();
+        ImGui.TextDisabled("Friend icon preview");
 
         var color = ImGui.ColorConvertU32ToFloat4(configuration.StoredOnlyFriendColor);
         if (ImGui.ColorEdit4("Stored-only friend color", ref color))
@@ -112,7 +181,7 @@ public sealed class FriendListWindow : Window
 
         ImGui.Text($"Friends: {configuration.Friends.Count} / {configuration.FriendLimit} ({gameFriends} in-game)");
         if (!string.IsNullOrEmpty(syncWarning))
-            ImGui.TextColored(new Vector4(1f, 0.65f, 0.2f, 1f), syncWarning);
+            ImGui.TextColored(WarningColor, syncWarning);
         ImGui.TextDisabled("Nearby markers only appear for players visible in your current instance.");
 
         if (ImGui.BeginChild("FriendRecords", new Vector2(0, 230), true))
@@ -157,7 +226,7 @@ public sealed class FriendListWindow : Window
                         ImGui.TableSetColumnIndex(1);
                         if (nearbyFriendIds.Contains(friend.Id))
                         {
-                            ImGui.TextColored(new Vector4(0.35f, 1f, 0.45f, 1f), "♥");
+                            DrawFriendIcon();
                             if (ImGui.IsItemHovered())
                                 ImGui.SetTooltip("Nearby in the same instance.");
                         }
@@ -166,7 +235,7 @@ public sealed class FriendListWindow : Window
                         {
                             if (nearbyFriendIds.Contains(friend.Id))
                                 ImGui.SameLine();
-                            ImGui.TextColored(new Vector4(1f, 0.85f, 0.15f, 1f), "Not found");
+                            ImGui.TextColored(WarningColor, "Not found");
                             if (ImGui.IsItemHovered())
                                 ImGui.SetTooltip(friend.VerificationMessage);
                         }
@@ -181,7 +250,9 @@ public sealed class FriendListWindow : Window
                         {
                             if (nearbyFriendIds.Contains(friend.Id))
                                 ImGui.SameLine();
-                            ImGui.TextColored(new Vector4(0.35f, 1f, 0.45f, 1f), "Found");
+                            ImGui.TextColored(
+                                gameTheme?.SuccessColor ?? new Vector4(0.35f, 1f, 0.45f, 1f),
+                                "Found");
                         }
 
                         ImGui.TableSetColumnIndex(2);
@@ -257,7 +328,7 @@ public sealed class FriendListWindow : Window
                 !string.IsNullOrWhiteSpace(selectedFriend.VerificationMessage))
             {
                 ImGui.TextColored(
-                    new Vector4(1f, 0.65f, 0.2f, 1f),
+                    WarningColor,
                     selectedFriend.VerificationMessage);
             }
         }
@@ -354,7 +425,7 @@ public sealed class FriendListWindow : Window
         ImGui.InputText("When/how you met", ref metNote, 256);
 
         if (!string.IsNullOrEmpty(validationMessage))
-            ImGui.TextColored(new Vector4(1f, 0.65f, 0.2f, 1f), validationMessage);
+            ImGui.TextColored(WarningColor, validationMessage);
 
         if (ImGui.Button(isEditing ? "Save changes" : "Add friend"))
             SaveRecord();
@@ -368,6 +439,14 @@ public sealed class FriendListWindow : Window
 
         ImGui.Separator();
         ImGui.TextWrapped("Character checks query the official Lodestone directly from this computer. TooFriendly does not send records to its own server.");
+    }
+
+    private void DrawFriendIcon()
+    {
+        using var font = ImRaii.PushFont(UiBuilder.IconFont);
+        ImGui.TextColored(
+            ImGui.ColorConvertU32ToFloat4(configuration.FriendIconColor),
+            FriendIcons.GetGlyph(configuration.FriendIcon));
     }
 
     private void BeginEditing(FriendRecord friend)

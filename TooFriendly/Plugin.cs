@@ -7,6 +7,7 @@ using Dalamud.Game.Command;
 using Dalamud.Game.Gui.ContextMenu;
 using Dalamud.Game.Gui.NamePlate;
 using Dalamud.IoC;
+using Dalamud.Interface;
 using Dalamud.Interface.Windowing;
 using Dalamud.Plugin;
 using Dalamud.Plugin.Services;
@@ -85,6 +86,12 @@ public sealed class Plugin : IDalamudPlugin
             ? Math.Clamp(Configuration.NearbyRangeYalms, 5f, 200f)
             : 100f;
         Configuration.Friends ??= new();
+        if (!Enum.IsDefined(Configuration.FriendIcon))
+        {
+            PluginLog.Warning($"Unknown saved friend icon {Configuration.FriendIcon}; resetting to Heart.");
+            Configuration.FriendIcon = FriendIconPreset.Heart;
+            Configuration.Save();
+        }
         worldCatalog = new WorldCatalog(DataManager);
         NormalizeRecords();
 
@@ -644,9 +651,10 @@ public sealed class Plugin : IDalamudPlugin
             return;
 
         var drawList = ImGui.GetForegroundDrawList();
-        var color = ImGui.ColorConvertFloat4ToU32(new Vector4(0.35f, 1f, 0.45f, 1f));
+        var color = Configuration.FriendIconColor;
+        var glyph = FriendIcons.GetGlyph(Configuration.FriendIcon);
         foreach (var position in friendNameplateIconsToDraw)
-            drawList.AddText(ImGui.GetFont(), FriendNameplateIconSize, position, color, "♥");
+            drawList.AddText(UiBuilder.IconFont, FriendNameplateIconSize, position, color, glyph);
     }
 
     private static bool ShouldCheckAgain(FriendRecord friend, DateTime now)

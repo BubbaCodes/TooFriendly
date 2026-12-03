@@ -1,11 +1,12 @@
 <Project Sdk="Dalamud.NET.Sdk/15.0.0">
   <PropertyGroup>
-    <Version>0.2.11</Version>
+    <Version>0.2.12</Version>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <Author>BubbaCodes</Author>
     <Name>TooFriendly</Name>
     <Punchline>A local companion for your Eorzean friends list.</Punchline>
     <Description>Keep a local list of friends, notes, and meeting locations beyond the in-game friends list limit.</Description>
+    <Changelog>UI colors now follow your active FFXIV theme. Choose from five friend icons: Heart, Star, Circle, Diamond, or Clover. Customize the icon color with a live preview; green is the default and can be restored with Reset green. Icon and color choices apply to nearby list indicators and nameplate markers and are saved across restarts. Existing nameplate visibility settings, friend records, and stored-only text colors are preserved. Improved status text contrast for light themes.</Changelog>
     <Tags>friends;social;notes</Tags>
   </PropertyGroup>
 </Project>

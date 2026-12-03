@@ -17,11 +17,16 @@ public enum CharacterVerificationStatus
 [Serializable]
 public sealed class Configuration : IPluginConfiguration
 {
+    public const uint DefaultFriendIconColor = 0xFF73FF59;
+
     public int Version { get; set; } = 3;
     public int FriendLimit { get; set; } = 1000;
     public uint StoredOnlyFriendColor { get; set; } = 0xFF80D0FF;
     public float NearbyRangeYalms { get; set; } = 100f;
+    // Keep the original key so saved nameplate visibility survives the icon update.
     public bool ShowNameplateHearts { get; set; } = true;
+    public FriendIconPreset FriendIcon { get; set; } = FriendIconPreset.Heart;
+    public uint FriendIconColor { get; set; } = DefaultFriendIconColor;
     public List<FriendRecord> Friends { get; set; } = new();
 
     public void Save()

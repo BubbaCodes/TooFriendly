@@ -68,5 +68,6 @@ jobs:
         shell: pwsh
         run: |
           $releaseTag = $env:GITHUB_REF_NAME
-          $releaseNotes = "Dalamud plugin release.`n`n![TooFriendly plugin icon](https://raw.githubusercontent.com/BubbaCodes/TooFriendly/$releaseTag/icon.png)"
+          $repository = Get-Content '.\repo.json' -Raw | ConvertFrom-Json
+          $releaseNotes = "$($repository[0].Changelog)`n`n![TooFriendly plugin icon](https://raw.githubusercontent.com/BubbaCodes/TooFriendly/$releaseTag/icon.png)"
           gh release create "$releaseTag" .\TooFriendly.zip .\icon.png --title "TooFriendly $releaseTag" --notes $releaseNotes
